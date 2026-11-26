@@ -10,3 +10,14 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   auth.login(state.url);
   return false;
 };
+
+/** Solo usuarios del grupo ADMIN de Cognito. */
+export const adminGuard: CanActivateFn = async (_route, state) => {
+  const auth = inject(AuthService);
+  await auth.init();
+  if (!auth.isLoggedIn()) {
+    auth.login(state.url);
+    return false;
+  }
+  return auth.isAdmin();
+};

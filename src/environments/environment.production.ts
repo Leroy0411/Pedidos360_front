@@ -6,5 +6,6 @@ export const environment = {
   clientId: '5rr11djrs429m960jjjojs4thn',
   cognitoDomain: 'https://pedidos360-cloudshelluser.auth.us-east-1.amazoncognito.com',
   // API Manager (AWS API Gateway) — en local también se puede usar el BFF directo
+  kafkaUiUrl: 'http://54.161.99.251:8090',
   apiUrl: 'https://crrdk83knd.execute-api.us-east-1.amazonaws.com',
 };

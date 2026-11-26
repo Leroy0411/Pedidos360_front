@@ -12,6 +12,9 @@ import { AuthService } from './core/services/auth.service';
       <nav>
         <a routerLink="/products" routerLinkActive="active">Productos</a>
         <a routerLink="/orders" routerLinkActive="active">Pedidos</a>
+        @if (auth.isAdmin()) {
+          <a routerLink="/kafka" routerLinkActive="active">Kafka</a>
+        }
       </nav>
       <div class="user">
         @if (auth.loggedIn()) {
