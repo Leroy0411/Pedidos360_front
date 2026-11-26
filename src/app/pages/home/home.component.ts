@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -11,7 +11,7 @@ import { AuthService } from '../../core/services/auth.service';
       <h1>Pedidos360</h1>
       <p>Sistema de gestión de pedidos — Cloud Native DSY1107</p>
 
-      @if (auth.getAccount()) {
+      @if (auth.loggedIn()) {
         <p class="welcome">Hola, {{ auth.getUserName() }}</p>
         <div class="actions">
           <a routerLink="/products" class="btn primary">Ver productos</a>
@@ -19,7 +19,7 @@ import { AuthService } from '../../core/services/auth.service';
         </div>
       } @else {
         <button type="button" class="btn primary" (click)="auth.login()">
-          Iniciar sesión con Azure AD
+          Iniciar sesión (AWS Cognito)
         </button>
       }
     </section>
@@ -44,6 +44,10 @@ import { AuthService } from '../../core/services/auth.service';
     .btn.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
   `,
 })
-export class HomeComponent {
+export class HomeComponent implements OnInit {
   readonly auth = inject(AuthService);
+
+  ngOnInit(): void {
+    void this.auth.init();
+  }
 }

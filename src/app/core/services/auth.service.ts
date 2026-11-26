@@ -1,60 +1,64 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { MsalService } from '@azure/msal-angular';
-import { AccountInfo } from '@azure/msal-browser';
-import { environment } from '../../../environments/environment';
+import { Router } from '@angular/router';
+import { OAuthService } from 'angular-oauth2-oidc';
+import { authConfig, cognitoLogoutUrl } from '../../auth/oauth.config';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly msal = inject(MsalService);
-  readonly roles = signal<string[]>([]);
+  private readonly oauth = inject(OAuthService);
+  private readonly router = inject(Router);
 
-  login(): void {
-    this.msal.loginRedirect({
-      scopes: [environment.apiScope],
-    });
+  readonly roles = signal<string[]>([]);
+  readonly loggedIn = signal(false);
+  private initPromise?: Promise<void>;
+
+  /** Configura OIDC, procesa el ?code= del callback y deja la sesión lista. */
+  init(): Promise<void> {
+    this.initPromise ??= this.doInit();
+    return this.initPromise;
+  }
+
+  private async doInit(): Promise<void> {
+    this.oauth.configure(authConfig);
+    await this.oauth.loadDiscoveryDocumentAndTryLogin();
+    this.oauth.setupAutomaticSilentRefresh();
+    this.syncState();
+
+    // Tras volver del Hosted UI, salir de /callback hacia el inicio
+    if (this.loggedIn() && window.location.pathname === '/callback') {
+      await this.router.navigateByUrl('/', { replaceUrl: true });
+    }
+  }
+
+  private syncState(): void {
+    const ok = this.oauth.hasValidIdToken();
+    this.loggedIn.set(ok);
+    this.roles.set(ok ? this.readGroups() : []);
+  }
+
+  login(targetUrl?: string): void {
+    this.oauth.initCodeFlow(targetUrl);
   }
 
   logout(): void {
+    this.oauth.logOut(true); // limpia tokens locales sin redirigir
     this.roles.set([]);
-    this.msal.logoutRedirect();
+    this.loggedIn.set(false);
+    window.location.href = cognitoLogoutUrl(); // cierra también la sesión del Hosted UI
   }
 
-  getAccount(): AccountInfo | null {
-    const accounts = this.msal.instance.getAllAccounts();
-    return accounts.length > 0 ? accounts[0] : null;
+  isLoggedIn(): boolean {
+    return this.loggedIn();
+  }
+
+  /** ID token: el BFF valida audiencia = client id, por eso se envía este token. */
+  getIdToken(): string {
+    return this.oauth.getIdToken();
   }
 
   getUserName(): string {
-    const account = this.getAccount();
-    return account?.name ?? account?.username ?? 'Usuario';
-  }
-
-  refreshRoles(): void {
-    const account = this.getAccount();
-    if (!account) {
-      this.roles.set([]);
-      return;
-    }
-
-    const idRoles =
-      (account.idTokenClaims as { roles?: string[] } | undefined)?.roles ?? [];
-    if (idRoles.length > 0) {
-      this.roles.set(idRoles);
-      return;
-    }
-
-    this.msal
-      .acquireTokenSilent({
-        scopes: [environment.apiScope],
-        account,
-      })
-      .subscribe({
-        next: (result) => {
-          const payload = this.decodeJwtPayload(result.accessToken);
-          this.roles.set((payload['roles'] as string[] | undefined) ?? []);
-        },
-        error: () => this.roles.set([]),
-      });
+    const c = this.claims();
+    return (c['name'] ?? c['email'] ?? c['cognito:username'] ?? 'Usuario') as string;
   }
 
   hasRole(role: string): boolean {
@@ -65,9 +69,12 @@ export class AuthService {
     return this.hasRole('ADMIN');
   }
 
-  private decodeJwtPayload(token: string): Record<string, unknown> {
-    const base64 = token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
-    if (!base64) return {};
-    return JSON.parse(atob(base64)) as Record<string, unknown>;
+  private claims(): Record<string, unknown> {
+    return (this.oauth.getIdentityClaims() as Record<string, unknown>) ?? {};
+  }
+
+  private readGroups(): string[] {
+    const groups = this.claims()['cognito:groups'];
+    return Array.isArray(groups) ? (groups as string[]) : [];
   }
 }

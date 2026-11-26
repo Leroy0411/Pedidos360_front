@@ -1,9 +1,12 @@
 import { inject } from '@angular/core';
 import { CanActivateFn } from '@angular/router';
-import { MsalService } from '@azure/msal-angular';
+import { AuthService } from '../services/auth.service';
 
-export const authGuard: CanActivateFn = () => {
-  const msal = inject(MsalService);
-  const accounts = msal.instance.getAllAccounts();
-  return accounts.length > 0;
+/** Protege rutas: si no hay sesión válida, inicia el flujo OAuth 2.0 con Cognito. */
+export const authGuard: CanActivateFn = async (_route, state) => {
+  const auth = inject(AuthService);
+  await auth.init();
+  if (auth.isLoggedIn()) return true;
+  auth.login(state.url);
+  return false;
 };

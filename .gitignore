@@ -21,3 +21,8 @@ Thumbs.db
 
 # Env local (no subir credenciales)
 src/environments/environment.local.ts
+
+# Entornos locales y artefactos
+environment.local.ts
+.env
+*.log

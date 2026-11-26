@@ -1,13 +1,8 @@
-/**
- * Copia este archivo como environment.local.ts y reemplaza con tus valores de Azure.
- * environment.local.ts está en .gitignore.
- */
+// Copia como environment.local.ts (ignorado por git) para pruebas con otro user pool.
 export const environment = {
   production: false,
-  tenantId: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-  clientId: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-  redirectUri: 'http://localhost:4200',
-  authority: 'https://login.microsoftonline.com/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-  apiUrl: 'http://localhost:8080',
-  apiScope: 'api://xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx/access_as_user',
+  issuer: 'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_XXXXXXXXX',
+  clientId: 'TU-APP-CLIENT-ID',
+  cognitoDomain: 'https://TU-DOMINIO.auth.us-east-1.amazoncognito.com',
+  apiUrl: 'https://TU-API-ID.execute-api.us-east-1.amazonaws.com',
 };

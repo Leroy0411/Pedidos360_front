@@ -1,40 +1,43 @@
 # Pedidos360 Frontend
 
-Frontend Angular 19 con **MSAL** (Azure AD) para el curso DSY1107 — Desarrollo Cloud Native I.
-
-## Requisitos
-
-- Node.js 20+
-- Tenant Azure AD configurado (ver `../pedidos360-backend/docs/AZURE_AD_SETUP.md`)
+Frontend Angular 19 con login **OAuth 2.0 / OpenID Connect (Authorization Code + PKCE)** contra **AWS Cognito** (Hosted UI). Consume el backend a través de **AWS API Gateway** (API Manager), que valida el JWT. Curso DSY1107 — Desarrollo Cloud Native I.
 
 ## Configuración
 
-1. Copia `src/environments/environment.local.example.ts` → `environment.local.ts`
-2. Reemplaza `tenantId`, `clientId` y `apiScope` con tus valores de Azure
-3. O edita directamente `environment.development.ts`
+Editar `src/environments/environment.development.ts` (local) y `environment.production.ts` (build para Amplify):
+
+| Campo | Descripción |
+|---|---|
+| `issuer` | `https://cognito-idp.<region>.amazonaws.com/<userPoolId>` |
+| `clientId` | App client de Cognito (público, sin secret) |
+| `cognitoDomain` | Dominio del Hosted UI |
+| `apiUrl` | URL del API Gateway |
+
+El `redirectUri` se calcula con el origen actual (`<origen>/callback`); cada origen debe estar registrado como *Callback URL* y *Sign-out URL* en el app client.
 
 ## Ejecución
 
-```powershell
-cd pedidos360-frontend
+```bash
 npm install
-npm start
+npm start        # http://localhost:4200
+npm run build    # salida en dist/pedidos360-frontend/browser
 ```
-
-Abre http://localhost:4200
 
 ## Flujo
 
-1. **Inicio** → botón "Iniciar sesión con Azure AD" (Authorization Code + PKCE vía MSAL)
-2. **Productos / Pedidos** → rutas protegidas con `MsalGuard`
-3. **API** → `MsalInterceptor` adjunta el access token al BFF (`http://localhost:8080/api/*`)
+1. **Inicio** → "Iniciar sesión (AWS Cognito)" redirige al Hosted UI (Code + PKCE).
+2. **/callback** → `AuthService` canjea el `code` y obtiene el JWT.
+3. **Productos / Pedidos** → rutas protegidas por `authGuard`.
+4. **API** → `authInterceptor` adjunta `Authorization: Bearer <id_token>` a las llamadas al API Gateway.
+5. **Roles** → se leen del claim `cognito:groups` (`ADMIN`, `USER`).
 
 ## Estructura
 
 ```
 src/app/
-├── auth/msal.config.ts      # MSAL instance, interceptor, guard
-├── core/services/           # AuthService, ApiService
-├── core/guards/             # authGuard (legacy; rutas usan MsalGuard)
-└── pages/                   # home, products, orders
+├── auth/oauth.config.ts            # AuthConfig Cognito + URL de logout
+├── core/services/                  # AuthService, ApiService
+├── core/guards/auth.guard.ts       # protege rutas
+├── core/interceptors/              # adjunta JWT al API Gateway
+└── pages/                          # home, callback, products, orders
 ```

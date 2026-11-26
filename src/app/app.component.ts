@@ -1,6 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { MsalService } from '@azure/msal-angular';
 import { AuthService } from './core/services/auth.service';
 
 @Component({
@@ -15,7 +14,7 @@ import { AuthService } from './core/services/auth.service';
         <a routerLink="/orders" routerLinkActive="active">Pedidos</a>
       </nav>
       <div class="user">
-        @if (auth.getAccount()) {
+        @if (auth.loggedIn()) {
           <span>{{ auth.getUserName() }}</span>
           @if (auth.isAdmin()) {
             <span class="badge">ADMIN</span>
@@ -84,22 +83,9 @@ import { AuthService } from './core/services/auth.service';
   `,
 })
 export class AppComponent implements OnInit {
-  private readonly msal = inject(MsalService);
   readonly auth = inject(AuthService);
 
   ngOnInit(): void {
-    this.msal.instance.initialize().then(() => {
-      this.msal.instance.handleRedirectPromise().then((result) => {
-        if (result?.account) {
-          this.msal.instance.setActiveAccount(result.account);
-        } else {
-          const accounts = this.msal.instance.getAllAccounts();
-          if (accounts.length > 0) {
-            this.msal.instance.setActiveAccount(accounts[0]);
-          }
-        }
-        this.auth.refreshRoles();
-      });
-    });
+    void this.auth.init();
   }
 }
